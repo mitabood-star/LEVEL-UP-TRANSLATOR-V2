@@ -1,5 +1,4 @@
-
-name: Build LEVEL UP V2 Android Apps
+name: Build LEVEL UP Mobile and TV APKs
 
 on:
   workflow_dispatch:
@@ -7,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - 'LEVEL-UP-FRESH-ANDROID-PROJECT-JVM17-FIX2.zip'
+      - 'LEVEL-UP-TRANSLATOR-NETWORK-FIX.zip'
       - '.github/workflows/android-build.yml'
 
 permissions:
@@ -16,7 +15,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,22 +35,34 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
+      - name: Extract corrected project
         run: |
-          unzip -o LEVEL-UP-FRESH-ANDROID-PROJECT-JVM17-FIX2.zip -d extracted
+          set -euo pipefail
+          unzip -o LEVEL-UP-TRANSLATOR-NETWORK-FIX.zip -d extracted
           test -f extracted/levelup_fresh/settings.gradle.kts
-          test -f extracted/levelup_fresh/app/build.gradle.kts
-          test -f extracted/levelup_fresh/tv-receiver/build.gradle.kts
+          test -f extracted/levelup_fresh/app/src/main/java/com/levelup/translator/service/TvLinkClient.kt
+          grep -q 'createMulticastLock' extracted/levelup_fresh/app/src/main/java/com/levelup/translator/service/TvLinkClient.kt
+          test -f extracted/levelup_fresh/tv-receiver/src/main/AndroidManifest.xml
 
-      - name: Build mobile and TV APKs
+      - name: Build mobile and TV APKs from corrected source
         working-directory: extracted/levelup_fresh
         run: gradle --no-daemon :app:assembleDebug :tv-receiver:assembleDebug
+
+      - name: Verify APK outputs
+        working-directory: extracted/levelup_fresh
+        run: |
+          set -euo pipefail
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          test -s tv-receiver/build/outputs/apk/debug/tv-receiver-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          ls -lh tv-receiver/build/outputs/apk/debug/tv-receiver-debug.apk
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: LEVEL-UP-MOBILE-AND-TV-APKS
+          name: LEVEL-UP-MOBILE-AND-TV-APKS-NETWORK-FIX
           path: |
             extracted/levelup_fresh/app/build/outputs/apk/debug/app-debug.apk
             extracted/levelup_fresh/tv-receiver/build/outputs/apk/debug/tv-receiver-debug.apk
-            
+          if-no-files-found: error
+          retention-days: 14
