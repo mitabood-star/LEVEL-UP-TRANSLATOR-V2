@@ -1,0 +1,36 @@
+name: Build LEVEL UP V2 Android Apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'LEVEL-UP-FRESH-ANDROID-PROJECT.zip'
+      - '.github/workflows/android-build.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Extract project
+        run: unzip -q LEVEL-UP-FRESH-ANDROID-PROJECT.zip -d extracted
+      - name: Build mobile and TV APKs
+        working-directory: extracted/levelup_fresh
+        run: gradle --no-daemon :app:assembleDebug :tv-receiver:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LEVEL-UP-MOBILE-AND-TV-APKS
+          path: |
+            extracted/levelup_fresh/app/build/outputs/apk/debug/app-debug.apk
+            extracted/levelup_fresh/tv-receiver/build/outputs/apk/debug/tv-receiver-debug.apk
