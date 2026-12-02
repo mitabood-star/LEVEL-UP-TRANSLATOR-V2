@@ -6,9 +6,12 @@ on:
   push:
     branches:
       - main
+      - level-up-vi-engine
     paths:
       - 'LEVEL-UP-GAME-TRANSLATION-UPDATED-SOURCE.zip'
       - '.github/workflows/android-build.yml'
+      - 'VI-AGPL-NOTICE.md'
+      - 'VI-INTEGRATION-STATUS-AR.md'
 
 permissions:
   contents: read
