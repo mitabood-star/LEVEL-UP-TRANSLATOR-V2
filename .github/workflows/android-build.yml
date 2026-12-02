@@ -1,3 +1,4 @@
+
 name: Build LEVEL UP Mobile and TV APKs
 
 on:
@@ -6,7 +7,7 @@ on:
     branches:
       - main
     paths:
-      - 'LEVEL-UP-TRANSLATOR-NETWORK-FIX.zip'
+      - 'LEVEL-UP-GAME-TRANSLATION-UPDATED-SOURCE.zip'
       - '.github/workflows/android-build.yml'
 
 permissions:
@@ -35,21 +36,21 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract corrected project
+      - name: Extract updated project
         run: |
           set -euo pipefail
-          unzip -o LEVEL-UP-TRANSLATOR-NETWORK-FIX.zip -d extracted
-          test -f extracted/levelup_fresh/settings.gradle.kts
-          test -f extracted/levelup_fresh/app/src/main/java/com/levelup/translator/service/TvLinkClient.kt
-          grep -q 'createMulticastLock' extracted/levelup_fresh/app/src/main/java/com/levelup/translator/service/TvLinkClient.kt
-          test -f extracted/levelup_fresh/tv-receiver/src/main/AndroidManifest.xml
+          unzip -o LEVEL-UP-GAME-TRANSLATION-UPDATED-SOURCE.zip -d extracted
+          test -f extracted/android-project/settings.gradle.kts
+          test -f extracted/android-project/app/src/main/AndroidManifest.xml
+          test -f extracted/android-project/app/src/main/java/com/levelup/translator/translation/GameGlossary.kt
+          test -f extracted/android-project/tv-receiver/src/main/AndroidManifest.xml
 
-      - name: Build mobile and TV APKs from corrected source
-        working-directory: extracted/levelup_fresh
+      - name: Build mobile and TV APKs
+        working-directory: extracted/android-project
         run: gradle --no-daemon :app:assembleDebug :tv-receiver:assembleDebug
 
       - name: Verify APK outputs
-        working-directory: extracted/levelup_fresh
+        working-directory: extracted/android-project
         run: |
           set -euo pipefail
           test -s app/build/outputs/apk/debug/app-debug.apk
@@ -60,9 +61,9 @@ jobs:
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: LEVEL-UP-MOBILE-AND-TV-APKS-NETWORK-FIX
+          name: LEVEL-UP-MOBILE-AND-TV-APKS-GAME-TRANSLATION
           path: |
-            extracted/levelup_fresh/app/build/outputs/apk/debug/app-debug.apk
-            extracted/levelup_fresh/tv-receiver/build/outputs/apk/debug/tv-receiver-debug.apk
+            extracted/android-project/app/build/outputs/apk/debug/app-debug.apk
+            extracted/android-project/tv-receiver/build/outputs/apk/debug/tv-receiver-debug.apk
           if-no-files-found: error
           retention-days: 14
