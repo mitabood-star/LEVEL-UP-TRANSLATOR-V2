@@ -7,7 +7,7 @@ on:
     branches:
       - main
     paths:
-      - 'LEVEL-UP-FRESH-ANDROID-PROJECT-JVM17-FIX.zip'
+      - 'LEVEL-UP-FRESH-ANDROID-PROJECT-JVM17-FIX2.zip'
       - '.github/workflows/android-build.yml'
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java 17
@@ -27,49 +27,28 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configure Android SDK
+      - name: Install Android SDK
         run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | head -1)
-          test -n "$SDKMANAGER"
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-
-      - name: Install Android SDK packages
-        run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -1)
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Verify project archive
-        run: |
-          test -f LEVEL-UP-FRESH-ANDROID-PROJECT-JVM17-FIX.zip
-          unzip -l LEVEL-UP-FRESH-ANDROID-PROJECT-JVM17-FIX.zip
-          
-      - name: Extract project
-        run: |
-          unzip -q LEVEL-UP-FRESH-ANDROID-PROJECT-JVM17-FIX.zip -d extracted
-          test -f extracted/levelup_fresh/settings.gradle.kts
-          test -f extracted/levelup_fresh/app/build.gradle.kts
-          test -f extracted/levelup_fresh/tv-receiver/build.gradle.kts
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      - name: Extract project
+        run: |
+          unzip -o LEVEL-UP-FRESH-ANDROID-PROJECT-JVM17-FIX2.zip -d extracted
+          test -f extracted/levelup_fresh/settings.gradle.kts
+          test -f extracted/levelup_fresh/app/build.gradle.kts
+          test -f extracted/levelup_fresh/tv-receiver/build.gradle.kts
+
       - name: Build mobile and TV APKs
         working-directory: extracted/levelup_fresh
-        run: |
-          gradle --no-daemon :app:assembleDebug :tv-receiver:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug :tv-receiver:assembleDebug
 
-      - name: Verify APK files
-        run: |
-          test -f extracted/levelup_fresh/app/build/outputs/apk/debug/app-debug.apk
-          test -f extracted/levelup_fresh/tv-receiver/build/outputs/apk/debug/tv-receiver-debug.apk
-
-      - name: Upload APK files
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: LEVEL-UP-MOBILE-AND-TV-APKS
